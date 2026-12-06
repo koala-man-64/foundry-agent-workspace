@@ -2,13 +2,13 @@
 
 The product baseline is `docs/foundry-agent-workspace-plan.html`. Implementation status and open gates are in `docs/implementation-status.md`; the plan's acceptance criteria are not evidence that a feature exists.
 
-## WPF + WebView2 migration
+## Maintenance until retirement
 
-`docs/wpf-webview2-migration.md` is the approved plan for replacing Electron and Node. Until its P5 cutover, the Electron app and the TypeScript runtime remain the shipping product and the behavioral authority. The plan's acceptance criteria are not evidence that a migration phase exists.
+Rudy stopped the WPF + WebView2 migration on 5 December 2026. Foundry's successor is Session Deck, a desktop UI for the claude CLI (Worklog roadmap "Claude CLI Session Manager (Foundry Fork)"). Foundry is archived after Session Deck's team pilot. The Electron app and the TypeScript runtime are the only product and the behavioral authority.
 
-- Protocol and runtime features are frozen except for the plan's planned P4 deltas. Land security and data-loss fixes in both the TypeScript and C# implementations, and list them in `docs/implementation-status.md`.
-- Rudy approved scoped exceptions on 23 October 2026 for command fingerprinting and reviewed single-file creation, with matching TypeScript/C# behavior and independent filesystem review. These exceptions do not authorize other features, schema changes, native adoption or cutover.
-- Never open the real application data directory with the .NET runtime before adoption. Use isolated fixtures, or backup-API copies with repository, git and command execution disabled.
+- Protocol and runtime features stay frozen. Fix security and data-loss bugs in TypeScript only, and list them in `docs/implementation-status.md`.
+- The C# code (`Foundry.slnx`, `src/Foundry.*`, `tests/Foundry.*`) is kept for reference only. It is not maintained, does not have to match TypeScript, and its `.NET build` workflow runs only on demand. The exception is `src/Foundry.Platform/SafeFileCreation.cs`: `packages/runtime/src/safe-file-creation.ts` embeds and compiles it at run time, so it is shipping product code and stays covered by `pnpm check`. `docs/wpf-webview2-migration.md` is a historical record, not a plan.
+- Never open the real application data directory with the .NET runtime. Use isolated fixtures.
 
 ## Boundaries
 

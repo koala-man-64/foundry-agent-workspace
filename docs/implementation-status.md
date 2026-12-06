@@ -14,12 +14,24 @@ Task id `retire-ignored-files-20261205`. A data-loss fix in the TypeScript runti
   - no retirement intent is left;
   - the file and task status are unchanged;
   - retirement succeeds once the file is gone.
-- **P2 vectors.** The 13 corpora bound to `repository.ts` or `workspace-operations.ts` were re-pinned under Electron's Node. Twelve used their `P2_WRITE_*` flags under `pnpm oracle`. `git-metadata-vectors.json` used `node scripts/electron-node.mjs tests/p2/git-metadata-oracle.mjs --write`; only the .NET `OracleSourceBindingsAreCurrent` tests and Portable Windows CI check it, so `pnpm check` does not catch a stale hash there. Only those source hashes changed; no pinned outcome did, since no corpus case retires a worktree that holds ignored files.
+- **P2 vectors.** The 13 corpora bound to `repository.ts` or `workspace-operations.ts` were re-pinned under Electron's Node. Twelve used their `P2_WRITE_*` flags under `pnpm oracle`. `git-metadata-vectors.json` used `node scripts/electron-node.mjs tests/p2/git-metadata-oracle.mjs --write`; only the portable workflow's Electron-Node step and the .NET `OracleSourceBindingsAreCurrent` tests (now run by hand) check it, so `pnpm check` does not catch a stale hash there. Only those source hashes changed; no pinned outcome did, since no corpus case retires a worktree that holds ignored files.
 - **Found, not changed.** Independent review named these edge cases. Both predate this fix, and both are rare for app-created worktrees:
   - `git status` hides a modified tracked file marked `assume-unchanged` or `skip-worktree`, so it still passes the check, and removal deletes it.
   - Commits made on a detached HEAD lose their per-worktree reflog when the worktree is removed.
   - Ignored files written between the check and the removal, for example by a watcher, are still deleted. This is the same window that already existed for untracked files.
-- **C#: not ported.** On 5 December 2026 Rudy stopped the WPF + WebView2 migration and ended its dual-landed-fix rule. #78 records that decision in `AGENTS.md` and the migration plan. The native runtime still has this defect. `DevelopmentChat.Retire` (`src/Foundry.Runtime.Core/DevelopmentChat.cs`) checks only `UncommittedPaths`, then calls `RepositoryService.RemoveWorktree`, which runs `git worktree remove` without `--force`. Do not treat the native retirement as safe.
+- **C#: not ported.** On 5 December 2026 Rudy stopped the WPF + WebView2 migration and ended its dual-landed-fix rule. See "WPF + WebView2 migration stopped" below (#78). The native runtime still has this defect. `DevelopmentChat.Retire` (`src/Foundry.Runtime.Core/DevelopmentChat.cs`) checks only `UncommittedPaths`, then calls `RepositoryService.RemoveWorktree`, which runs `git worktree remove` without `--force`. Do not treat the native retirement as safe.
+
+## WPF + WebView2 migration stopped — 5 December 2026
+
+Rudy decided on 5 December 2026 to stop the [WPF + WebView2 migration](wpf-webview2-migration.md) during P2, so there will be no cutover. Foundry's successor is Session Deck, a desktop UI for the claude CLI, planned in the Worklog roadmap "Claude CLI Session Manager (Foundry Fork)". Foundry stays usable until Session Deck's team pilot, then it is archived.
+
+- **Product.** The Electron app and the TypeScript runtime are the only product and the behavioral authority.
+- **Fixes.** Protocol and runtime features stay frozen. Security and data-loss fixes land in TypeScript only. The rule that they also land in C# ends today.
+- **C# code.** `Foundry.slnx`, `src/Foundry.*` and `tests/Foundry.*` stay in the repository for reference. They are not maintained and need not match TypeScript. The exception is `src/Foundry.Platform/SafeFileCreation.cs`, which `packages/runtime/src/safe-file-creation.ts` embeds and compiles at run time: it is shipping product code. The `.NET build` workflow now runs only when started by hand, because a TypeScript change that regenerates the shared P2 vectors would otherwise fail its C# tests on every pull request.
+- **P2 vectors.** The `tests/p2` vectors remain TypeScript regression tests. `pnpm check` and the portable workflow's Electron-Node check still run them.
+- **Open migration items.** The P5 cutover-readiness list and the remaining P2 slices below are closed without action.
+
+Docs and CI only: no product, protocol, runtime, schema or dependency change.
 
 ## Default look, part 5: two-pane Focus and short windows — 27 October 2026
 
@@ -908,7 +920,9 @@ The additive private credential-frame metadata and generated C# model were regen
 
 Final sequential validation passed: `pnpm check --maxWorkers=1` (typecheck, lint, 98 files / 621 tests), `pnpm test:e2e` (22 tests), locked native restore, Release build with zero warnings/errors, native tests (8,181 successes / two environment-dependent skips), `pnpm package:dir` and `pnpm smoke:package`. Focused regressions, initial failures, independent security/integration reviews and exact package hashes are retained under `.local/audit-remediation/`. Source, local tests, package custody, live deployment qualification, signing and clean installation remain separate evidence classes.
 
-## WPF + WebView2 migration — P1 privately qualified; P2 in progress, integration held
+## WPF + WebView2 migration — stopped during P2 on 5 December 2026 (P1 privately qualified)
+
+The migration was stopped on 5 December 2026; see the entry at the top of this file. The program rules and cutover-readiness list below are historical.
 
 Recorded 8 October 2026. The [migration plan](wpf-webview2-migration.md) replaces Electron and Node with three parts, delivered in a single cutover:
 - a WPF host on .NET 10;
