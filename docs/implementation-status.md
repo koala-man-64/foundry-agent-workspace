@@ -14,7 +14,7 @@ Task id `retire-ignored-files-20261205`. A data-loss fix in the TypeScript runti
   - no retirement intent is left;
   - the file and task status are unchanged;
   - retirement succeeds once the file is gone.
-- **P2 vectors.** The 12 corpora bound to `repository.ts` or `workspace-operations.ts` were re-pinned with their `P2_WRITE_*` flags under `pnpm oracle`. Only those source hashes changed; no pinned outcome did, since no corpus case retires a worktree that holds ignored files.
+- **P2 vectors.** The 13 corpora bound to `repository.ts` or `workspace-operations.ts` were re-pinned under Electron's Node. Twelve used their `P2_WRITE_*` flags under `pnpm oracle`. `git-metadata-vectors.json` used `node scripts/electron-node.mjs tests/p2/git-metadata-oracle.mjs --write`; only the .NET `OracleSourceBindingsAreCurrent` tests and Portable Windows CI check it, so `pnpm check` does not catch a stale hash there. Only those source hashes changed; no pinned outcome did, since no corpus case retires a worktree that holds ignored files.
 - **Found, not changed.** Independent review named these edge cases. Both predate this fix, and both are rare for app-created worktrees:
   - `git status` hides a modified tracked file marked `assume-unchanged` or `skip-worktree`, so it still passes the check, and removal deletes it.
   - Commits made on a detached HEAD lose their per-worktree reflog when the worktree is removed.
