@@ -105,6 +105,8 @@ test('isolated task, offline conversation, file inspection and restart history',
     await page.getByLabel('Task message').fill('Second message by shortcut.');
     await page.getByLabel('Task message').press('Enter');
     await expect(page.getByLabel('Task message')).toHaveValue('Second message by shortcut.\n');
+    // The reply can render before the renderer clears its busy state, and the shortcut is ignored while Send is disabled.
+    await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
     await page.getByLabel('Task message').press('Control+Enter');
     await expect(page.getByText('Fake response: Second message by shortcut.', { exact: true })).toBeVisible();
     await expect(page.getByLabel('Task message')).toHaveValue('');
