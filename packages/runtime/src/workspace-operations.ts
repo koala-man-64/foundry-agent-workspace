@@ -246,7 +246,7 @@ export class WorkspaceOperations {
     }
   }
 
-  /** Remove the task worktree(s) only when Git proves they hold no uncommitted or untracked files. The branch and all records remain. */
+  /** Remove the task worktree(s) only when Git proves they hold no uncommitted, untracked or ignored files. The branch and all records remain. */
   async retire(taskId: string): Promise<RetireResult> {
     const task = this.store.gitTask(taskId);
     if (this.ports.isRunning(taskId) || task.status === 'running') throw new Error('Wait for the active response to finish or cancel it before retiring the worktree.');
@@ -268,6 +268,9 @@ export class WorkspaceOperations {
         if (!exists) continue;
         const dirty = await this.repositories.uncommittedPaths(member.worktreePath);
         if (dirty.length) throw new Error(`Worktree ${member.worktreePath} has uncommitted or untracked files (${dirty.slice(0, 10).join(', ')}${dirty.length > 10 ? ', …' : ''}). Commit, publish or discard them yourself before retiring; nothing was deleted.`);
+        // `git worktree remove` deletes ignored files (local settings, .env files, build output) without asking, so they also refuse retirement.
+        const ignored = await this.repositories.ignoredPaths(member.worktreePath);
+        if (ignored.length) throw new Error(`Worktree ${member.worktreePath} has git-ignored files that retiring would delete (${ignored.slice(0, 10).join(', ')}${ignored.length > 10 ? ', …' : ''}). Move or delete them yourself before retiring; nothing was deleted.`);
         present.push(member);
       }
       const intent = this.store.intent('worktree.retire', { taskId, worktrees: present.map(member => member.worktreePath) });
