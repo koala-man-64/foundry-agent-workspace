@@ -444,6 +444,13 @@ export class RepositoryService {
     return (await this.changedEntries(root)).map(entry => entry.path);
   }
 
+  /** Git-ignored files and directories (collapsed to the directory), which `git worktree remove` deletes without asking. Read-only. */
+  public async ignoredPaths(root: string): Promise<string[]> {
+    const repositoryRoot = await this.requireRepository(root);
+    const output = (await this.git(repositoryRoot, ['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory'])).stdout;
+    return output.split('\0').filter(Boolean);
+  }
+
   /** Each status entry's path and, for a rename or copy in either status column, its source, which porcelain v1 writes after it. The repository is
    * admitted again; with `admission`, its identity must still be that one. */
   private async changedEntries(root: string, admission?: GitAdmissionIdentity): Promise<{ path: string; source?: string }[]> {
@@ -607,7 +614,8 @@ export class RepositoryService {
     }
   }
 
-  /** `git worktree remove` without --force: Git itself refuses when untracked or modified files exist. The branch is kept. */
+  /** `git worktree remove` without --force: Git itself refuses when untracked or modified files exist, but deletes ignored files, so callers check
+   * `ignoredPaths` first. The branch is kept. */
   public async removeWorktree(projectPath: string, worktreePath: string): Promise<void> {
     const projectRoot = await this.requireRepository(projectPath);
     const base = await fs.realpath(path.resolve(this.worktreeBase));
