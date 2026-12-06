@@ -77,6 +77,20 @@ describe('explicit commit, push and worktree retirement', () => {
     expect(git(remote, 'rev-parse', `refs/heads/${task.branch}`)).toBe(git(project, 'rev-parse', 'main'));
   });
 
+  it('refuses to retire a worktree holding git-ignored files and deletes nothing', async () => {
+    const task = await createTask();
+    await writeFile(join(task.worktreePath, '.gitignore'), 'settings.local.json\n');
+    await writeFile(join(task.worktreePath, 'settings.local.json'), '{"local":true}\n');
+    await runtime.dispatch('task.commit', { taskId: task.id, message: 'Ignore local settings' });
+    await expect(runtime.dispatch('task.retire', { taskId: task.id, confirm: 'retire' })).rejects.toThrow(/git-ignored files .*settings\.local\.json.*nothing was deleted/);
+    expect(store.unknownRetireIntents(task.id)).toHaveLength(0);
+    expect(await readFile(join(task.worktreePath, 'settings.local.json'), 'utf8')).toBe('{"local":true}\n');
+    expect(store.task(task.id).status).toBe('idle');
+    await rm(join(task.worktreePath, 'settings.local.json'));
+    const result = await runtime.dispatch('task.retire', { taskId: task.id, confirm: 'retire' }) as RetireResult;
+    expect(result.removedWorktrees).toEqual([task.worktreePath]);
+  });
+
   it('retires only clean worktrees, keeps the branch and history, and blocks further sends', async () => {
     const task = await createTask();
     await runtime.dispatch('task.send', { taskId: task.id, content: 'hello' });

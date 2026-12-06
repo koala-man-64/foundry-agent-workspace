@@ -1,5 +1,26 @@
 # Implementation status
 
+## Retirement keeps git-ignored files — 5 December 2026
+
+Task id `retire-ignored-files-20261205`. A data-loss fix in the TypeScript runtime. No protocol, IPC channel, schema, renderer or dependency change.
+
+- **The defect.** `task.retire` refused only worktrees with uncommitted or untracked files, using `uncommittedPaths` (`git status --porcelain=v1 -z --untracked-files=all`). That command leaves out git-ignored files. `removeWorktree` then ran `git worktree remove` without `--force`, which deletes ignored files without warning, for example `.env.local`, `.claude/settings.local.json` or build output. An independent security review of Session Deck, which inherited this code, found it. It was reproduced there and here.
+- **The fix.** `RepositoryService.ignoredPaths` lists ignored files and directories with `git ls-files -z --others --ignored --exclude-standard --directory`, so a wholly ignored directory is listed once. It goes through the same repository admission and Git runner as `uncommittedPaths`. During the read-only check of each present worktree, `WorkspaceOperations.retire` now refuses when any ignored path exists, before it records the intent or removes anything. The message lists up to 10 paths and says "Move or delete them yourself before retiring; nothing was deleted." A coordinated retirement still refuses as a whole if any one worktree holds ignored files.
+- **What changes for users.** A worktree with ignored content can no longer be retired until the user moves or deletes that content. This includes installed dependencies such as `node_modules`, build output, and paths matched by the user's global excludes file.
+  - An empty ignored directory also counts.
+  - A listing over the Git runner's output or time limit fails with a raw Git error instead of the message. Either way the retirement is refused.
+- **Test.** `tests/integration/publish.test.ts`, "refuses to retire a worktree holding git-ignored files and deletes nothing". Before the fix, the retirement succeeded and deleted `settings.local.json`. After it:
+  - the retirement is refused with the new message;
+  - no retirement intent is left;
+  - the file and task status are unchanged;
+  - retirement succeeds once the file is gone.
+- **P2 vectors.** The 13 corpora bound to `repository.ts` or `workspace-operations.ts` were re-pinned under Electron's Node. Twelve used their `P2_WRITE_*` flags under `pnpm oracle`. `git-metadata-vectors.json` used `node scripts/electron-node.mjs tests/p2/git-metadata-oracle.mjs --write`; only the .NET `OracleSourceBindingsAreCurrent` tests and Portable Windows CI check it, so `pnpm check` does not catch a stale hash there. Only those source hashes changed; no pinned outcome did, since no corpus case retires a worktree that holds ignored files.
+- **Found, not changed.** Independent review named these edge cases. Both predate this fix, and both are rare for app-created worktrees:
+  - `git status` hides a modified tracked file marked `assume-unchanged` or `skip-worktree`, so it still passes the check, and removal deletes it.
+  - Commits made on a detached HEAD lose their per-worktree reflog when the worktree is removed.
+  - Ignored files written between the check and the removal, for example by a watcher, are still deleted. This is the same window that already existed for untracked files.
+- **C#: not ported.** On 5 December 2026 Rudy stopped the WPF + WebView2 migration and ended its dual-landed-fix rule. #78 records that decision in `AGENTS.md` and the migration plan. The native runtime still has this defect. `DevelopmentChat.Retire` (`src/Foundry.Runtime.Core/DevelopmentChat.cs`) checks only `UncommittedPaths`, then calls `RepositoryService.RemoveWorktree`, which runs `git worktree remove` without `--force`. Do not treat the native retirement as safe.
+
 ## Default look, part 5: two-pane Focus and short windows — 27 October 2026
 
 Task id `ui-look-focus-20261027`, the fifth slice of the default look Rudy chose on 27 October.
