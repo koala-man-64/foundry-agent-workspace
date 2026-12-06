@@ -1,6 +1,8 @@
 # WPF + WebView2 migration plan (.NET 10)
 
-**Status:** approved 2026-10-08; phase P0 is in progress. No product behavior has moved yet. Electron remains the shipping product until the P5 cutover. Progress and gates are tracked in [implementation-status.md](implementation-status.md).
+**Status: stopped 2026-12-05.** Rudy stopped this migration during P2; there will be no cutover. This document is kept as a historical record. Electron and the TypeScript runtime remain the product until Foundry is archived after the team pilot of its successor, Session Deck. See [implementation-status.md](implementation-status.md) and `AGENTS.md`.
+
+Original status: approved 2026-10-08.
 
 ## Context
 

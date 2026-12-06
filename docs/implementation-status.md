@@ -1,5 +1,17 @@
 # Implementation status
 
+## WPF + WebView2 migration stopped — 5 December 2026
+
+Rudy decided on 5 December 2026 to stop the [WPF + WebView2 migration](wpf-webview2-migration.md) during P2, so there will be no cutover. Foundry's successor is Session Deck, a desktop UI for the claude CLI, planned in the Worklog roadmap "Claude CLI Session Manager (Foundry Fork)". Foundry stays usable until Session Deck's team pilot, then it is archived.
+
+- **Product.** The Electron app and the TypeScript runtime are the only product and the behavioral authority.
+- **Fixes.** Protocol and runtime features stay frozen. Security and data-loss fixes land in TypeScript only. The rule that they also land in C# ends today.
+- **C# code.** `Foundry.slnx`, `src/Foundry.*` and `tests/Foundry.*` stay in the repository for reference. They are not maintained and need not match TypeScript. The exception is `src/Foundry.Platform/SafeFileCreation.cs`, which `packages/runtime/src/safe-file-creation.ts` embeds and compiles at run time: it is shipping product code. The `.NET build` workflow now runs only when started by hand, because a TypeScript change that regenerates the shared P2 vectors would otherwise fail its C# tests on every pull request.
+- **P2 vectors.** The `tests/p2` vectors remain TypeScript regression tests. `pnpm check` and the portable workflow's Electron-Node check still run them.
+- **Open migration items.** The P5 cutover-readiness list and the remaining P2 slices below are closed without action.
+
+Docs and CI only: no product, protocol, runtime, schema or dependency change.
+
 ## Default look, part 5: two-pane Focus and short windows — 27 October 2026
 
 Task id `ui-look-focus-20261027`, the fifth slice of the default look Rudy chose on 27 October.
@@ -887,7 +899,9 @@ The additive private credential-frame metadata and generated C# model were regen
 
 Final sequential validation passed: `pnpm check --maxWorkers=1` (typecheck, lint, 98 files / 621 tests), `pnpm test:e2e` (22 tests), locked native restore, Release build with zero warnings/errors, native tests (8,181 successes / two environment-dependent skips), `pnpm package:dir` and `pnpm smoke:package`. Focused regressions, initial failures, independent security/integration reviews and exact package hashes are retained under `.local/audit-remediation/`. Source, local tests, package custody, live deployment qualification, signing and clean installation remain separate evidence classes.
 
-## WPF + WebView2 migration — P1 privately qualified; P2 in progress, integration held
+## WPF + WebView2 migration — stopped during P2 on 5 December 2026 (P1 privately qualified)
+
+The migration was stopped on 5 December 2026; see the entry at the top of this file. The program rules and cutover-readiness list below are historical.
 
 Recorded 8 October 2026. The [migration plan](wpf-webview2-migration.md) replaces Electron and Node with three parts, delivered in a single cutover:
 - a WPF host on .NET 10;

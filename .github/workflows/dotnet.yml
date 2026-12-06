@@ -1,9 +1,8 @@
 name: .NET build
 
+# The WPF + WebView2 migration stopped on 5 December 2026 (AGENTS.md). The C# code is kept for
+# reference and no longer tracks TypeScript, so this build runs only when started by hand.
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
